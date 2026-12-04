@@ -66,6 +66,8 @@ catch {
 trap { Invoke-MonitorCrash $_ }
 $HaloServiceType  = 1
 $HaloAlertType    = 21
+# Halo client IDs whose event log tickets always go to the Alerts board (e.g. clients with a co-managed Service board)
+$AlertOnlyClientIds = @(16)
 $HaloCategoryId   = "Monitoring & RMM>Monitoring Alert"
 $HaloImpactId     = 2
 
@@ -311,6 +313,7 @@ if ($findings.Count -eq 0) {
     $urgency        = switch ($overallPriority) { 1 { 1 } 2 { 2 } default { 3 } }
     $summaryTag     = switch ($overallPriority) { 1 { "CRITICAL" } 2 { "WARNING" } default { "ALERT" } }
     $ticketType     = if ($findings | Where-Object { $_.TicketType -eq $HaloServiceType }) { $HaloServiceType } else { $HaloAlertType }
+    if ($AlertOnlyClientIds -contains [int]$clientSite.ClientId) { $ticketType = $HaloAlertType }
     $ticketTypeName = if ($ticketType -eq $HaloServiceType) { "service" } else { "alert" }
     $topLabel       = ($findings | Sort-Object Priority | Select-Object -First 1).Label
     $totalCount     = ($findings | Measure-Object -Property Count -Sum).Sum
